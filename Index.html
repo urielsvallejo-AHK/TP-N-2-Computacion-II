@@ -1,0 +1,59 @@
+import mysql.connector
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. Configuración de la conexión (XAMPP)
+try:
+    conn = mysql.connector.connect(
+        host="localhost",
+        user="root",      # Usuario por defecto de XAMPP
+        password="",      # Password por defecto es vacío
+        database="estaciones"
+    )
+    print("✅ Conexión exitosa a la base de datos")
+except mysql.connector.Error as err:
+    print(f"❌ Error: {err}")
+    exit()
+
+# 2. Consulta SQL con JOINs para traer datos legibles
+query = """
+SELECT 
+    e.nombre AS Estacion, 
+    s.nombre AS Sensor, 
+    m.valor AS Valor, 
+    m.fecha AS Fecha,
+    u.nombre AS Unidad
+FROM medicion m
+JOIN estacion_sensor es ON m.estacion_sensor = es.id
+JOIN estaciones e ON es.estacion_id = e.id_estaciones
+JOIN sensor s ON es.sensor_id = s.id
+JOIN unidad u ON s.unidad_id = u.id;
+"""
+
+# 3. Cargar datos en un DataFrame de Pandas
+df = pd.read_sql(query, conn)
+conn.close()
+
+# --- PARTE VISUAL ---
+
+# Mostrar la tabla en la consola
+print("\n--- TABLA DE DATOS ---")
+print(df)
+
+# Configuración de estilo
+sns.set_theme(style="whitegrid")
+plt.figure(figsize=(10, 6))
+
+# Crear Gráfico de Barras: Valores por Estación/Sensor
+grafico = sns.barplot(data=df, x='Estacion', y='Valor', hue='Sensor')
+
+# Personalizar el gráfico
+plt.title('Mediciones por Estación Meteorológica', fontsize=15)
+plt.xlabel('Estación', fontsize=12)
+plt.ylabel('Valor Medido', fontsize=12)
+plt.legend(title='Tipo de Sensor')
+
+# Mostrar el gráfico
+plt.tight_layout()
+plt.show()
